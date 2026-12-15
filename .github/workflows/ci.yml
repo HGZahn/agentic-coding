@@ -26,8 +26,8 @@ jobs:
       - name: Validate manifest and launchers
         run: |
           node --check scripts/agentic.mjs
-          ./agentic profiles
-          bash -n agentic setup.sh get-started.sh home/.local/bin/agentic
+          ./agentic.sh profiles
+          bash -n agentic.sh
 
-      - name: Run isolated installer and bootstrap regression tests
+      - name: Run isolated installer regression tests
         run: node --test tests/*.test.mjs

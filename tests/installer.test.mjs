@@ -45,7 +45,7 @@ if (command === 'add') {
   // npx is a shell entry point; execute the ESM fixture explicitly without a package.json.
   fs.renameSync(path.join(bin, 'npx'), path.join(bin, 'npx.mjs'));
   put(path.join(bin, 'npx'), `#!/usr/bin/env bash\nexec "${process.execPath}" "${bin}/npx.mjs" "$@"\n`, 0o755);
-  function run(args = [], { cwd = root, source = root, environment = {}, entry = 'agentic' } = {}) {
+  function run(args = [], { cwd = root, source = root, environment = {}, entry = 'agentic.sh' } = {}) {
     return spawnSync('bash', [path.join(source, entry), ...args], { cwd, env: { ...env, ...environment }, encoding: 'utf8', timeout: 15000 });
   }
   function calls() { return fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line)) : []; }
@@ -58,7 +58,7 @@ if (command === 'add') {
     const source = path.join(temp, 'checkout');
     fs.mkdirSync(source);
     // This checkout is skills-only; copy whatever payload actually exists.
-    for (const file of ['agentic', 'setup.sh', 'get-started.sh', 'skills.manifest.json', 'scripts', 'home', 'skills', 'template']) {
+    for (const file of ['agentic.sh', 'skills.manifest.json', 'scripts', 'skills']) {
       if (fs.existsSync(path.join(root, file))) fs.cpSync(path.join(root, file), path.join(source, file), { recursive: true });
     }
     return source;
@@ -83,7 +83,7 @@ test('skills install is the default command and is repeatable', t => {
   assert.ok(fs.existsSync(path.join(f.home, '.agents/skills/uv/SKILL.md')));
   ok(f.run(['--user']));
   ok(f.run(['doctor', '--user']));
-  const result = spawnSync('bash', [path.join(root, 'agentic'), 'profiles'], { env: f.env, cwd: f.outside, encoding: 'utf8' });
+  const result = spawnSync('bash', [path.join(root, 'agentic.sh'), 'profiles'], { env: f.env, cwd: f.outside, encoding: 'utf8' });
   ok(result);
   assert.match(result.stdout, /creative/);
 });
@@ -204,7 +204,7 @@ test('selected profiles deduplicate and batch skills by source/ref/path', t => {
   const hf = calls.filter(call => call.args.includes('heygen-com/hyperframes#main'));
   assert.equal(hf.length, 1);
   for (const name of m.profiles.creative.filter(name => name.startsWith('hyperframes') || name === 'media-use')) assert.ok(hf[0].args.includes(name));
-  assert.equal(calls.filter(call => call.args.includes('gpt-imagegen')).length, 1);
+  assert.equal(calls.filter(call => call.args.includes('explain-schematic')).length, 1);
   assert.equal(calls.filter(call => call.args.includes('dream-loop')).length, 1);
   assert.ok(calls.some(call => call.args.includes('ARYANK-08/agentic-dev-kit/skills/explain#main')));
   assert.ok(calls.some(call => call.args.includes('kaankiziltug/logo-design-skill/skills/logo-design#main')));
@@ -216,7 +216,6 @@ test('selected profiles deduplicate and batch skills by source/ref/path', t => {
     assert.equal(call.args.at(-1), '--yes');
     assert.equal(call.cwd, f.home);
   }
-  assert.ok(!fs.existsSync(path.join(f.home, 'AGENTS.md')), 'skills-only must not install dotfiles');
 });
 
 test('project skill installs use project cwd and no unsupported -p add flag', t => {
@@ -339,32 +338,6 @@ test('update only fast-forwards the installer, then reloads and installs with th
   assert.deepEqual(fs.readdirSync(f.project), ['.git']);
 });
 
-test('bootstrap retains its checkout and installs skills; repeat runs are safe', t => {
-  const f = fixture(t);
-  const source = f.checkout();
-  f.git(['init', '-q', '-b', 'master'], source);
-  f.git(['add', '.'], source);
-  f.git(['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'initial'], source);
-  const install = path.join(f.temp, 'persistent checkout');
-  const environment = { AGENTIC_REPO_URL: source, AGENTIC_HOME: install, REF: 'master' };
-  ok(f.run(['--profiles', 'pythondev'], { entry: 'get-started.sh', cwd: f.outside, environment }));
-  assert.ok(fs.existsSync(path.join(install, '.git')));
-  assert.ok(fs.existsSync(path.join(f.home, '.agents/skills/uv/SKILL.md')));
-  ok(spawnSync('bash', [path.join(install, 'agentic'), 'doctor', '--user'], { env: f.env, cwd: f.outside, encoding: 'utf8' }));
-  ok(f.run(['--profiles', 'pythondev'], { entry: 'get-started.sh', cwd: f.outside, environment }));
-  put(path.join(install, 'dirty'), 'keep');
-  bad(f.run(['--profiles', 'pythondev'], { entry: 'get-started.sh', cwd: f.outside, environment }), /Local changes/);
-  assert.equal(fs.readFileSync(path.join(install, 'dirty'), 'utf8'), 'keep');
-});
-
-test('bootstrap never overwrites unrelated directories', t => {
-  const f = fixture(t);
-  const install = path.join(f.temp, 'occupied');
-  put(path.join(install, 'keep'), 'keep');
-  bad(f.run([], { entry: 'get-started.sh', environment: { AGENTIC_HOME: install } }), /Not an installer checkout/);
-  assert.equal(fs.readFileSync(path.join(install, 'keep'), 'utf8'), 'keep');
-});
-
 function shq(value) { return `'${value.replace(/'/g, `'\\''`)}'`; }
 // Runs the installer behind a pseudo-terminal so the checklist reads real TTY input.
 // A trailing sleep keeps the pipe open; closing stdin immediately can race the pty relay.
@@ -372,7 +345,7 @@ function ptyInstall(t, f, input, args) {
   if (process.platform !== 'linux' || spawnSync('sh', ['-c', 'command -v script'], { encoding: 'utf8' }).status !== 0) {
     t.skip('interactive checklist test needs Linux script(1)');
   }
-  const command = `cd ${shq(f.home)} && bash ${shq(path.join(root, 'agentic'))} ${args.join(' ')}`;
+  const command = `cd ${shq(f.home)} && bash ${shq(path.join(root, 'agentic.sh'))} ${args.join(' ')}`;
   const inner = `{ printf '%s' "$AGT_TUI_INPUT"; sleep 1; } | script -qec ${shq(command)} /dev/null`;
   return spawnSync('bash', ['-c', inner], { env: { ...f.env, AGT_TUI_INPUT: input }, encoding: 'utf8', timeout: 20000 });
 }
@@ -402,7 +375,6 @@ test('quiet aliases accept detected defaults and print no progress', t => {
 test('--quiet installs silently and still reports buffered upstream failures', t => {
   const f = fixture(t);
   ok(f.run(['--user', '--quiet', '--profiles', 'pythondev']));
-  assert.equal(f.run(['--user', '--quiet', '--no-skills']).stdout, '');
   assert.ok(fs.existsSync(path.join(f.home, '.agents/skills/uv/SKILL.md')));
   const saved = fs.readFileSync(path.join(f.home, '.config/agentic-coding/config.json'), 'utf8');
   const failure = f.run(['skills', 'install', '--user', '--profiles', 'gamedev'], { environment: { NPX_FAIL: '1' } });
@@ -416,7 +388,7 @@ test('non-TTY installs never prompt and keep detected profiles', t => {
   const f = fixture(t);
   put(path.join(f.project, 'pyproject.toml'));
   f.git(['init', '-q']);
-  const result = f.run(['--project', f.project, '--no-skills', '--dry-run']);
+  const result = f.run(['--project', f.project, '--dry-run']);
   ok(result);
   assert.match(result.stdout, /Profiles: base, pythondev/);
   assert.ok(!result.stdout.includes('Select skill profiles'));
@@ -446,7 +418,7 @@ test('the checklist supports selecting all profiles', t => {
   const f = fixture(t);
   const result = ptyInstall(t, f, 'a\n', ['install', '--user', '--agents', 'pi']);
   ok(result);
-  assert.match(result.stdout, /Profiles: base, pythondev, devops, gamedev, creative/);
+  assert.match(result.stdout, /Profiles: base, pythondev, gamedev, creative, pstack/);
 });
 
 test('--quiet skips the checklist even on a TTY', t => {
@@ -455,4 +427,16 @@ test('--quiet skips the checklist even on a TTY', t => {
   ok(result);
   assert.ok(!result.stdout.includes('Select skill profiles'));
   assert.ok(requested(f, '5whys'));
+});
+
+test('README links and install/*.md carry a copy-paste prompt per harness', () => {
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const base = 'https://raw.githubusercontent.com/HGZahn/agentic-coding/master/install/';
+  for (const name of ['pi', 'claude-code', 'codex', 'opencode', 'dsh', 'agents']) {
+    assert.ok(readme.includes(`${base}${name}.md`), `README missing prompt link for ${name}`);
+    const text = fs.readFileSync(path.join(root, 'install', `${name}.md`), 'utf8');
+    for (const line of ['raw.githubusercontent.com/HGZahn/agentic-coding/master/skills.manifest.json', 'Quiz me', 'plan table', 'Verified:']) {
+      assert.ok(text.includes(line), `${name}.md missing: ${line}`);
+    }
+  }
 });

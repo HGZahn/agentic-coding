@@ -4,11 +4,12 @@
       "5whys",
       "agent-browser",
       "explain",
-      "gpt-imagegen",
+      "explain-schematic",
       "grill-me",
       "i-have-adhd",
       "ponytail",
       "skill-creator",
+      "socratic-tutor",
       "systematic-debugging",
       "value-realization"
     ],
@@ -16,30 +17,44 @@
       "ruff",
       "uv"
     ],
-    "devops": [
-      "5whys",
-      "i-have-adhd",
-      "gpt-imagegen"
-    ],
     "gamedev": [
+      "correct",
       "dream-loop",
-      "gpt-imagegen",
-      "godot-master"
+      "godot-master",
+      "ketchup",
+      "reframe",
+      "sharpen"
     ],
     "creative": [
       "dream-loop",
-      "gpt-imagegen",
       "hyperframes",
-      "hyperframes-animation",
-      "hyperframes-audio",
       "hyperframes-cli",
-      "hyperframes-core",
-      "hyperframes-creative",
-      "hyperframes-keyframes",
       "hyperframes-registry",
-      "hyperframes-studio",
-      "logo-design",
-      "media-use"
+      "logo-design"
+    ],
+    "pstack": [
+      "architect",
+      "how",
+      "interrogate",
+      "no-prose",
+      "reflect",
+      "tdd",
+      "technical-writing",
+      "unslop",
+      "why",
+      "principle-prove-it-works",
+      "principle-fix-root-causes",
+      "principle-subtract-before-you-add",
+      "principle-minimize-reader-load",
+      "principle-sequence-verifiable-units",
+      "principle-type-system-discipline",
+      "statechart",
+      "blast-radius",
+      "figure-it-out",
+      "benchmark-checklist",
+      "typescript-best-practices",
+      "recall",
+      "teach"
     ]
   },
   "skills": {
@@ -48,6 +63,25 @@
     },
     "agent-browser": {
       "source": "vercel-labs/agent-browser"
+    },
+    "architect": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/architect"
+    },
+    "benchmark-checklist": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/benchmark-checklist"
+    },
+    "blast-radius": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/blast-radius"
+    },
+    "correct": {
+      "source": "local",
+      "path": "skills/correct"
     },
     "dream-loop": {
       "source": "achimala/dream-loop",
@@ -58,28 +92,30 @@
       "ref": "main",
       "path": "skills/explain"
     },
+    "explain-schematic": {
+      "source": "local",
+      "path": "skills/explain-schematic"
+    },
+    "figure-it-out": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/figure-it-out"
+    },
     "godot-master": {
       "source": "thedivergentai/GD-Agentic-Skills",
       "ref": "main",
       "path": "skills/godot-master"
     },
-    "gpt-imagegen": {
-      "source": "local",
-      "path": "skills/gpt-imagegen"
-    },
     "grill-me": {
       "source": "mattpocock/skills",
       "ref": "main"
     },
+    "how": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/how"
+    },
     "hyperframes": {
-      "source": "heygen-com/hyperframes",
-      "ref": "main"
-    },
-    "hyperframes-animation": {
-      "source": "heygen-com/hyperframes",
-      "ref": "main"
-    },
-    "hyperframes-audio": {
       "source": "heygen-com/hyperframes",
       "ref": "main"
     },
@@ -87,23 +123,7 @@
       "source": "heygen-com/hyperframes",
       "ref": "main"
     },
-    "hyperframes-core": {
-      "source": "heygen-com/hyperframes",
-      "ref": "main"
-    },
-    "hyperframes-creative": {
-      "source": "heygen-com/hyperframes",
-      "ref": "main"
-    },
-    "hyperframes-keyframes": {
-      "source": "heygen-com/hyperframes",
-      "ref": "main"
-    },
     "hyperframes-registry": {
-      "source": "heygen-com/hyperframes",
-      "ref": "main"
-    },
-    "hyperframes-studio": {
       "source": "heygen-com/hyperframes",
       "ref": "main"
     },
@@ -111,30 +131,122 @@
       "source": "ayghri/i-have-adhd",
       "ref": "main"
     },
+    "interrogate": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/interrogate"
+    },
+    "ketchup": {
+      "source": "local",
+      "path": "skills/ketchup"
+    },
     "logo-design": {
       "source": "kaankiziltug/logo-design-skill",
       "ref": "main",
       "path": "skills/logo-design"
     },
-    "media-use": {
-      "source": "heygen-com/hyperframes",
-      "ref": "main"
+    "no-prose": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/no-prose"
     },
     "ponytail": {
       "source": "DietrichGebert/ponytail",
       "ref": "main"
     },
+    "principle-fix-root-causes": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/principle-fix-root-causes"
+    },
+    "principle-minimize-reader-load": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/principle-minimize-reader-load"
+    },
+    "principle-prove-it-works": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/principle-prove-it-works"
+    },
+    "principle-sequence-verifiable-units": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/principle-sequence-verifiable-units"
+    },
+    "principle-subtract-before-you-add": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/principle-subtract-before-you-add"
+    },
+    "principle-type-system-discipline": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/principle-type-system-discipline"
+    },
+    "recall": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/recall"
+    },
+    "reflect": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/reflect"
+    },
+    "reframe": {
+      "source": "local",
+      "path": "skills/reframe"
+    },
     "ruff": {
       "source": "astral-sh/claude-code-plugins",
       "ref": "main"
+    },
+    "sharpen": {
+      "source": "local",
+      "path": "skills/sharpen"
     },
     "skill-creator": {
       "source": "anthropics/skills",
       "ref": "main"
     },
+    "socratic-tutor": {
+      "source": "janestreet/agent_skills",
+      "ref": "master"
+    },
+    "statechart": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/statechart"
+    },
     "systematic-debugging": {
       "source": "ChrisWiles/claude-code-showcase",
       "ref": "main"
+    },
+    "tdd": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/tdd"
+    },
+    "teach": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/teach"
+    },
+    "technical-writing": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/technical-writing"
+    },
+    "typescript-best-practices": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/typescript-best-practices"
+    },
+    "unslop": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/unslop"
     },
     "uv": {
       "source": "astral-sh/claude-code-plugins",
@@ -142,6 +254,11 @@
     },
     "value-realization": {
       "source": "Done-0/value-realization"
+    },
+    "why": {
+      "source": "cursor/plugins",
+      "ref": "main",
+      "path": "pstack/skills/why"
     }
   }
 }

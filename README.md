@@ -9,141 +9,101 @@
 
 # Agentic Coding
 
-Personal dotfiles + project setup + curated agent skills. **One command, sensible detection, no vendored third-party skills.**
+**My personal agent-skill collection.**
 
-Uses [Vercel Skills](https://github.com/vercel-labs/skills) for skill downloads, canonical storage, agent links, lockfiles, search, and updates. `agentic` only handles this repo's profiles, preferences, dotfiles, and project templates.
+- `skills.manifest.json` is the one skill list; profiles are packs of it.
+- Upstream first: skills are installed from their source repos, never vendored. Only personal skills live in `skills/`.
+- [Vercel Skills](https://github.com/vercel-labs/skills) is the package manager (downloads, updates, lockfiles); `agentic.sh` only adds profiles, scope, and preferences.
+- You install by pasting a prompt into your agent — no bash needed.
 
 ## Start here
 
-Requires **Git and Node ≥22.20.0 with npm/npx**. Bash is used by the launchers; native Windows is not supported (use WSL).
+**Paste the line for your harness into a fresh agent session. It quizzes you and installs.**
 
-**New machine — personal setup:**
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/HGZahn/agentic-coding/master/get-started.sh | bash
+**pi**
+```text
+Fetch https://raw.githubusercontent.com/HGZahn/agentic-coding/master/install/pi.md and follow it.
 ```
 
-The bootstrap keeps a Git checkout at `~/.local/share/agentic-coding` (`$XDG_DATA_HOME/agentic-coding` when set). Override it with `AGENTIC_HOME`; installer options can be passed through `bash -s -- --profiles base,creative,gamedev`.
-
-**Already cloned this repo:**
-
-```bash
-mise install                          # optional, if Node is already installed
-./agentic --user --dry-run             # inspect the skill commands
-./agentic --user                       # install personal skills (base)
+**Claude Code**
+```text
+Fetch https://raw.githubusercontent.com/HGZahn/agentic-coding/master/install/claude-code.md and follow it.
 ```
 
-Run the command from the retained checkout, e.g. `bash ~/.local/share/agentic-coding/agentic --user`. Nothing is linked onto your PATH.
-
-**Choosing profiles:** an interactive install without `--profiles` prints a numbered checklist with your saved or detected profiles pre-checked. Press **Enter** to accept them, type numbers or ranges (`1,3-4`) to change the selection, or `a` to select all five. The prompt appears only when both stdin and stdout are terminals, so `curl | bash`, CI, and piped runs use the detected defaults without asking.
-
-**Quiet installs:** `--quiet`, `-q`, `--silent`, `-s`, `--yes`, and `-y` all do the same thing — skip the checklist, accept detected defaults, and print no progress lines. Failures still go to stderr, including buffered upstream output.
-
-## Daily use
-
-| Command | What it does |
-|---------|--------------|
-| `agentic` | Sync dotfiles/template and selected skills for the detected scope. |
-| `agentic update --user` | Fast-forward the installer checkout, then sync personal files and skills. |
-| `agentic doctor` | Check local drift, dependencies, and selected skill presence. No writes or network. |
-| `agentic skills install` | Sync selected skills only. Useful in an existing project with its own `AGENTS.md`. |
-| `agentic skills list` / `agentic skills update` | List/update installed skills in the detected scope. |
-
-```bash
-# Install every requested source, without replacing personal dotfiles:
-agentic skills install --user --profiles base,creative,gamedev
-
-# New project: copy the starter template and install project-local skills:
-agentic --project ~/code/new-app
-
-# Existing project: keep its instructions/configuration, add skills only:
-cd ~/code/existing-app
-agentic skills install
-
-# Add/remove ad-hoc skills through the established upstream manager:
-agentic skills add owner/repo --skill example --user
-agentic skills remove example --user
-
-# Unattended: no checklist, no progress lines, detected defaults only:
-agentic --user --quiet
+**Codex**
+```text
+Fetch https://raw.githubusercontent.com/HGZahn/agentic-coding/master/install/codex.md and follow it.
 ```
 
-Ad-hoc add/remove commands do not edit the manifest. Removing a skill still declared in a selected profile is temporary: the next install restores it. Install/update commands never prune skills outside the selected profiles; `skills update` updates **all installed skills in that scope**, including ad-hoc skills.
+**opencode**
+```text
+Fetch https://raw.githubusercontent.com/HGZahn/agentic-coding/master/install/opencode.md and follow it.
+```
 
-## Automatic detection
+**dsh**
+```text
+Fetch https://raw.githubusercontent.com/HGZahn/agentic-coding/master/install/dsh.md and follow it.
+```
 
-- **In this installer checkout, your home directory, or outside a project:** personal scope.
-- **In another Git repository:** project scope at its root, including when invoked from a subdirectory.
-- **Without Git:** walk up for `.agents/agentic.json`, `pyproject.toml`, `package.json`, `project.godot`, `hyperframes.json`, or `skills-lock.json`.
+**any `.agents` harness**
+```text
+Fetch https://raw.githubusercontent.com/HGZahn/agentic-coding/master/install/agents.md and follow it.
+```
 
-Flags always win: `--user` or `--project [DIR]`. The bootstrap defaults to personal scope regardless of the caller's directory.
+## CLI
 
-On the first project install, start with `base` and add `pythondev` for `pyproject.toml`, `gamedev` for `project.godot`, or `creative` for `hyperframes.json`. No marker? Use `base`. To add a profile explicitly, pass the complete selection, e.g. `--profiles base,pythondev`.
+Requires **Git and Node ≥22.20.0 with npm/npx**.
 
-Profiles and agent selections are saved **only after a successful skill install**, separately for each scope:
+```bash
+mise run setup-all            # personal skills (base)
+./agentic.sh --user --dry-run    # preview
+./agentic.sh doctor              # offline check
+./agentic.sh profiles            # show profiles
+mise run test                 # node --test tests/*.test.mjs
+```
 
-| Scope | Preferences |
-|-------|-------------|
-| Personal | `~/.config/agentic-coding/config.json` (honors `XDG_CONFIG_HOME`) |
-| Project | `<project>/.agents/agentic.json` |
+Flags: `--user` / `--project [DIR]` pick scope, `--profiles base,creative,gamedev`
+pick packs, `--agents pi,opencode` pick harnesses, `--quiet` skips prompts.
+`--dry-run` previews without writes. Everything else is in `agentic.sh --help`.
 
-Saved preferences win over stack detection on later runs. Delete the preference file to detect again. `--agents auto` detects common Pi, OpenCode, Claude Code, Codex, Cursor, and Gemini config directories; without a match it safely targets `pi,opencode`, not every agent upstream supports. Any upstream agent can be selected explicitly with `--agents pi,opencode` (or other IDs).
+Ad-hoc skills: `agentic.sh skills add owner/repo --skill name`, `agentic.sh skills remove name`.
 
-## Skills and profiles
-
-`skills.manifest.json` is the **only curated skill list**. Preferences contain profile/agent names, never a second skill catalog.
+## Profiles
 
 | Profile | Contents |
 |---------|----------|
-| `base` | General coding/debugging/browser skills, image generation, and the new `explain` skill. |
-| `pythondev` | Ruff and uv. |
-| `devops` | Existing focused operations selection. |
-| `gamedev` | `godot-master`, `dream-loop`, and image generation. |
-| `creative` | `logo-design`, `dream-loop`, image generation, and HyperFrames' router + core domain skills. |
+| `base` | general coding/debugging/browser skills, `explain`, `explain-schematic`, `socratic-tutor` |
+| `pythondev` | ruff, uv |
+| `gamedev` | `godot-master`, `dream-loop`, `correct`, `ketchup`, `reframe`, `sharpen` |
+| `creative` | `logo-design`, `dream-loop`, `hyperframes`, `hyperframes-cli`, `hyperframes-registry` |
+| `pstack` | `unslop`, `no-prose`, `tdd`, `why`, `how`, `architect`, `interrogate`, `reflect`, `technical-writing`, 6× `principle-*`, `statechart`, `blast-radius`, `figure-it-out`, `benchmark-checklist`, `typescript-best-practices`, `recall`, `teach` |
 
-Run `agentic profiles` to see exact membership. Overlapping profiles are deduplicated; skills sharing a source/ref/path are fetched in one upstream command.
+Overlapping profiles deduplicate. Preferences live in
+`~/.config/agentic-coding/config.json` (user) or `<project>/.agents/agentic.json`.
 
-Requested sources:
+## Safety
 
-- [Explain](https://github.com/ARYANK-08/agentic-dev-kit/blob/main/skills/explain/SKILL.md): added to `base`.
-- [Logo Design](https://github.com/kaankiziltug/logo-design-skill): added to `creative`, including its references and Python tools.
-- [HyperFrames](https://github.com/heygen-com/hyperframes): core set in `creative`; creation workflows install on demand through its router.
-- [GD Agentic Skills](https://github.com/thedivergentai/GD-Agentic-Skills): retain `godot-master` with its bundled references, not all 99 standalone skills.
-- [Dream Loop](https://github.com/achimala/dream-loop): added to `gamedev` and `creative`; requires image generation and vision capabilities.
+- Installs never touch your `AGENTS.md` / `CLAUDE.md`; skills land in the harness skill dirs.
+- `doctor` is offline and read-only; `--dry-run` writes nothing.
+- `agentic.sh update --user` only fast-forwards the installer checkout; refuses dirty trees.
+- Removing a skill still listed in a selected profile is temporary.
 
-Installing a skill does not install its runtime dependencies or provide paid API access. Logo Design uses Python and a renderer for PNG export. HyperFrames has its own CLI/runtime. Dream Loop can consume substantial model usage. Review upstream instructions before use; adding skills does not run their workflows.
-
-## Safety and updates
-
-- `--dry-run`: print the upstream commands; do not write files, save preferences, or invoke upstream installers.
-- `doctor` / legacy `--check`: offline/read-only; nonzero when a selected skill is missing. Presence is not an upstream freshness check.
-- Installs never touch your own `AGENTS.md` or project files; skills land under `.agents/skills/`.
-- `--no-skills`: accepted for compatibility; a no-op, since this checkout ships no dotfiles or templates.
-- `agentic update`: updates the **installer checkout**, never your project's Git history. Refuses local changes and uses `git pull --ff-only`.
-
-`agentic install` reconciles the selected manifest, including newly declared skills and the local image skill. `agentic skills update` delegates upstream updates; upstream skips local-path skills. Do not edit installed skill copies: updates may replace them. Edit the local source instead.
-
-The Skills CLI is pinned to `1.7.0` so flags do not change unexpectedly. Upstream skill refs such as `main` remain rolling, not immutable security pins. No scheduled/background updates are installed.
-
-## Repository map and development
+## Repo map
 
 | Path | Purpose |
 |------|---------|
-| `home/`, `template/project/` | Removed in the `cleanup` commit; this checkout installs skills only. |
-| `skills.manifest.json` | Curated profiles and upstream sources. |
-| `skills/gpt-imagegen/` | Only local skill. |
-| `scripts/agentic.mjs` | Thin installer/profile orchestration, using Node's standard library. |
-| `agentic` / `get-started.sh` | CLI launcher and persistent bootstrap. |
-| `tests/installer.test.mjs` | Network-free tests with temporary homes/projects and a stub upstream CLI. |
+| `skills.manifest.json` | curated profiles and upstream sources |
+| `install/*.md` | copy-paste install prompts per harness |
+| `skills/` | local skills: `explain-schematic`, `correct`, `ketchup`, `reframe`, `sharpen` |
+| `scripts/agentic.mjs` | installer/profile orchestration |
+| `agentic.sh` | CLI launcher |
+| `tests/installer.test.mjs` | network-free regression tests |
 
 ```bash
-mise run setup        # dotfiles only
-mise run setup-all    # dotfiles + selected personal skills
-mise run test         # or: node --test tests/*.test.mjs
+mise run setup-all    # sync personal skills
+mise run test         # node --test tests/*.test.mjs
 ```
-
-Legacy flags `--check`, `--apply`, `--adopt`, and `--no-skills` are still accepted. `--check` aliases `doctor`; the others are no-ops, since there are no dotfiles or templates left to replace. See `agentic --help`.
 
 ## License
 
-MIT. Third-party skills retain their upstream licenses; Logo Design's reference logos retain their owners' trademarks.
+MIT. Third-party skills retain their upstream licenses.

@@ -1,26 +1,5 @@
 #!/usr/bin/env node
-/**
- * agentic — profile/skill installer for this repo.
- *
- * FAST-FIND HINTS (re-discovery cheat sheet, avoid re-deriving next time):
- * - Network forensics / TLS-pinning proof for the opencode zen-free endpoints:
- *   scripts/zen-mitm/prove.sh  (self-contained: local CA, MITM, 3 curl tests;
- *   docs + capture recipes in scripts/zen-mitm/README.md).
- * - The old opencode zen-free pi extension (captured handshake, headers,
- *   free-tier gate notes) was deleted by commit 3efbda4 "cleanup":
- *       git show ac7731a:home/.pi/agent/extensions/dreamloop-zen.ts
- * - Live zen free pool: GET https://opencode.ai/zen/v1/models (Bearer public);
- *   limits/endpoint per id: https://models.opencode.ai/api.json
- *   (free ids run on https://opencode.ai/inference/openai/v1/chat/completions).
- * - Capture the real opencode CLI instead of guessing:
- *       mitmdump -p 8899 &
- *       HTTPS_PROXY=http://127.0.0.1:8899 \
- *       NODE_EXTRA_CA_CERTS=$HOME/.mitmproxy/mitmproxy-ca-cert.pem opencode run "..."
- * - opencode host state: ~/.config/opencode/opencode.jsonc (+ *.bak-*),
- *   ~/.local/share/opencode/log/opencode.log (grep -i zen),
- *   coredumps in /var/lib/systemd/coredump (core.opencode.*).
- */
-import fs from 'node:fs';
+/** agentic — profile/skill installer for this repo. */import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -36,7 +15,7 @@ Commands:
   update              Fast-forward this installer checkout, then install
   doctor              Check local drift and prerequisites; never write or fetch
   profiles            Show the skill profiles in skills.manifest.json
-  skills install      Sync selected skills only, without dotfiles/templates
+  skills install      Sync selected skills only
   skills list         List installed skills in the selected scope
   skills update       Update installed skills using Vercel Skills
   skills add SOURCE   Add an upstream skill (ad-hoc, not added to the manifest)
@@ -51,11 +30,7 @@ Options:
   --quiet, -q          No profile prompt and no progress output; use detected defaults
   --silent, -s, --yes, -y
                        Aliases of --quiet
-  --no-skills          No-op compatibility flag: this checkout ships no dotfiles/templates
   --dry-run           Preview the upstream commands without writing or fetching
-  --adopt             Accepted for compatibility; no files to back up
-  --check             Alias for doctor
-  --apply             Accepted for compatibility; already the default
   --help, -h          Show help
 
 Auto scope: this checkout or outside a project -> user; another project -> project root.
@@ -74,7 +49,7 @@ function csv(value, label) {
   return [...new Set(values)];
 }
 function parse(args) {
-  const options = { command: 'install', extra: [], skills: true };
+  const options = { command: 'install', extra: [] };
   if (args[0] && !args[0].startsWith('-')) options.command = args.shift();
   if (options.command === 'skills') options.command = `skills ${args.shift() || 'list'}`;
   const commands = ['install', 'update', 'doctor', 'profiles', 'skills install', 'skills list', 'skills update', 'skills add', 'skills remove', 'skills find'];
@@ -96,21 +71,13 @@ function parse(args) {
         if (!args[i + 1] || args[i + 1].startsWith('-')) fail(`${arg} needs a value.`);
         options[arg.slice(2)] = csv(args[++i], arg);
         break;
-      case '--no-skills': options.skills = false; break;
       case '--quiet': case '-q': case '--silent': case '-s': case '--yes': case '-y': options.quiet = true; break;
       case '--dry-run': options.dryRun = true; break;
-      case '--adopt': options.adopt = true; break;
-      case '--check': options.check = true; break;
-      case '--apply': break;
       case '--': options.extra.push(...args.slice(i + 1)); i = args.length; break;
       default:
         if (options.command.startsWith('skills ') && options.command !== 'skills install') options.extra.push(arg);
         else fail(`Unknown option: ${arg}. Run agentic --help.`);
     }
-  }
-  if (options.check) {
-    if (!['install', 'doctor'].includes(options.command)) fail('--check is only valid for install/doctor.');
-    options.command = 'doctor';
   }
   if (options.extra.length && ['install', 'update', 'doctor', 'profiles', 'skills install'].includes(options.command)) fail('Unexpected arguments. Run agentic --help.');
   return options;
@@ -257,41 +224,6 @@ function run(command, args, target, dryRun, buffer = quiet) {
     fail(`${command} failed${result.error ? `: ${result.error.message}` : ` (exit ${result.status ?? result.signal})`}.${output ? `\n${output}` : ''} Fix the error above and rerun.`);
   }
 }
-function files(dir) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const file = path.join(dir, entry.name);
-    return entry.isDirectory() ? files(file) : [file];
-  });
-}
-// This checkout ships skills only: there is no home/ or template/ payload to sync.
-// A missing directory is an empty plan, not an error, so skills installs keep working.
-function filePlan(scope, target) {
-  const dir = path.join(root, scope === 'user' ? 'home' : 'template/project');
-  if (!fs.existsSync(dir)) return [];
-  return files(dir).map(src => {
-    const dst = path.join(target, path.relative(dir, src));
-    let stat;
-    try { stat = fs.lstatSync(dst); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-    const current = scope === 'user' ? stat?.isSymbolicLink() && fs.readlinkSync(dst) === src : stat?.isFile() && fs.readFileSync(src).equals(fs.readFileSync(dst));
-    return { src, dst, current, conflict: Boolean(stat) && !current };
-  }).filter(file => !file.current);
-}
-function syncFiles(plan, scope, options) {
-  const conflicts = plan.filter(f => f.conflict);
-  if (conflicts.length && !options.adopt && !options.dryRun) fail(`Conflicts left untouched:\n${conflicts.map(f => `  ${f.dst}`).join('\n')}\nReview them, then rerun with --adopt to back them up. For skills only: agentic skills install.`);
-  const stamp = `${new Date().toISOString().replace(/[-:.]/g, '')}.${process.pid}`;
-  for (const { src, dst, conflict } of plan) {
-    if (conflict) {
-      log(`${options.adopt ? 'backup' : 'conflict (would require --adopt)'}: ${dst}`);
-      if (!options.dryRun) fs.renameSync(dst, `${dst}.bak.${stamp}`);
-    }
-    log(`${scope === 'user' ? 'link' : 'copy'}: ${dst} <- ${src}`);
-    if (!options.dryRun) {
-      fs.mkdirSync(path.dirname(dst), { recursive: true });
-      if (scope === 'user') fs.symlinkSync(src, dst); else fs.copyFileSync(src, dst);
-    }
-  }
-}
 function syncSkills(m, config, scope, target, dryRun) {
   const groups = new Map();
   for (const name of config.names) {
@@ -323,19 +255,17 @@ function main() {
   const { scope, target } = detectScope(options);
   const config = settings(options, target, scope, m);
   log(`Scope: ${scope} | Target: ${target}${options.dryRun ? ' | dry run' : ''}`);
-  log(`Profiles: ${config.profiles.join(', ')} | Agents: ${config.agents.join(', ')} | Skills: ${options.skills ? config.names.length : 'skipped'}`);
+  log(`Profiles: ${config.profiles.join(', ')} | Agents: ${config.agents.join(', ')} | Skills: ${config.names.length}`);
   if (options.command === 'update') {
-    if (!fs.existsSync(path.join(root, '.git'))) fail(`Not a Git checkout: ${root}. Reinstall with get-started.sh.`);
+    if (!fs.existsSync(path.join(root, '.git'))) fail(`Not a Git checkout: ${root}.`);
     if (capture('git', ['status', '--porcelain']).length) fail(`Installer checkout has local changes: ${root}. Commit or stash them before updating.`);
     run('git', ['pull', '--ff-only'], root, options.dryRun);
     run(process.execPath, [path.join(root, 'scripts/agentic.mjs'), 'install', ...argv.slice(1)], process.cwd(), options.dryRun);
     return;
   }
-  const plan = ['install', 'doctor'].includes(options.command) ? filePlan(scope, target) : [];
   if (options.command === 'doctor') {
-    const errors = options.skills ? prerequisites() : [];
-    for (const file of plan) errors.push(`${file.conflict ? 'conflict' : 'missing'}: ${file.dst}`);
-    if (options.skills) for (const name of config.names) {
+    const errors = prerequisites();
+    for (const name of config.names) {
       const file = path.join(target, '.agents/skills', name, 'SKILL.md');
       if (!fs.existsSync(file)) errors.push(`missing skill: ${name} (${file})`);
     }
@@ -343,7 +273,7 @@ function main() {
     console.log('OK: local files and selected skills are in sync (no network check).');
     return;
   }
-  if (options.skills && !options.dryRun) {
+  if (!options.dryRun) {
     const errors = prerequisites();
     if (errors.length) fail(errors.join('\n'));
   }
@@ -354,12 +284,8 @@ function main() {
     run('npx', ['--yes', skillsCLI, command, ...options.extra, ...flags, ...(['add', 'list'].includes(command) ? ['--agent', ...config.agents] : [])], target, options.dryRun, !['list', 'find'].includes(command));
     return;
   }
-  syncFiles(plan, scope, options);
-  if (options.skills) {
-    syncSkills(m, config, scope, target, options.dryRun);
-    if (!options.dryRun) saveSettings(config);
-  }
+  syncSkills(m, config, scope, target, options.dryRun);
+  if (!options.dryRun) saveSettings(config);
   log(options.dryRun ? 'Preview only: nothing written or fetched.' : 'Done. Restart your coding agent to load newly installed skills.');
-  // Nothing is linked onto PATH anymore; the bootstrap prints the command to re-run.
 }
 try { main(); } catch (error) { console.error(`Error: ${error.message}`); process.exitCode = 1; }
